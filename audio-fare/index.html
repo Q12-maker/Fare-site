@@ -11,17 +11,17 @@
 <meta property="og:site_name" content="Faresite">
 <meta property="og:title" content="Audio Fare">
 <meta property="og:description" content="Tu música, en tu teléfono. Sin anuncios, sin internet y solo para ti.">
-<meta property="og:url" content="https://q12-maker.github.io/Fare-site/audio-fare/">
-<meta property="og:image" content="https://q12-maker.github.io/Fare-site/audio-fare/og-image.jpg">
-<meta property="og:image:secure_url" content="https://q12-maker.github.io/Fare-site/audio-fare/og-image.jpg">
+<meta property="og:url" content="https://apps-fare.pages.dev/audio-fare/">
+<meta property="og:image" content="https://apps-fare.pages.dev/audio-fare/og-image.jpg">
+<meta property="og:image:secure_url" content="https://apps-fare.pages.dev/audio-fare/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Logo de Audio Fare: nota musical verde sobre rombos">
 <meta property="og:locale" content="es_CO">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://q12-maker.github.io/Fare-site/audio-fare/og-image.jpg">
-<link rel="image_src" href="https://q12-maker.github.io/Fare-site/audio-fare/og-image.jpg">
+<meta name="twitter:image" content="https://apps-fare.pages.dev/audio-fare/og-image.jpg">
+<link rel="image_src" href="https://apps-fare.pages.dev/audio-fare/og-image.jpg">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}*,*::before,*::after{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <title>Audio Fare</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1345,7 +1345,7 @@ $('#sndTest').onclick=async()=>{const was=sndOn;sndOn=true;prepSfx();const c=aud
   const r=await sndP;
   $('#sndInfo').textContent='Resultado: '+r+' · audio '+(c?c.state:'no disponible')+' · música '+(audio.paused?'en pausa':'sonando')};
 sndUI();
-const APP_URL='https://q12-maker.github.io/Fare-site/audio-fare/?app=50';
+const APP_URL='https://apps-fare.pages.dev/audio-fare/?app=50';
 $('#shareApp').onclick=async()=>{const d={title:'Audio Fare',text:'Audio Fare: tu música en tu teléfono. Instálala desde Chrome con "Agregar a la pantalla principal".',url:APP_URL};
   try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(APP_URL);ticket('ENLACE COPIADO',[['Pégalo en','WhatsApp']]);$('#shareInfo').textContent='Enlace copiado: '+APP_URL}
