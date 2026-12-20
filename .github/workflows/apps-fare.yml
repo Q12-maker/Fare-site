@@ -1,0 +1,32 @@
+# Publica Audio Fare y Armario Fare (oficial y Beta) en Cloudflare Pages:
+#   https://apps-fare.pages.dev/{audio-fare,audio-fare-beta,armario-fare,armario-fare-beta}/
+# Todo en el mismo sitio para que oficial y Beta compartan datos (como antes en GitHub Pages).
+# Secretos: CF_TOKEN (Cloudflare Pages: Edit) y CF_CUENTA (Account ID).
+name: Apps Fare en Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: apps-fare
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_CUENTA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publicar
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning::Faltan CF_TOKEN/CF_CUENTA"; exit 0; fi
+          mkdir -p _sitio && cp -r audio-fare audio-fare-beta armario-fare armario-fare-beta index.html _sitio/
+          npx --yes wrangler@4 pages deploy _sitio --project-name apps-fare --branch main --commit-dirty=true
