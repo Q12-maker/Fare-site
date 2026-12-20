@@ -1,21 +1,77 @@
-# Publica Audio Fare y Armario Fare (oficial y Beta) en Cloudflare Pages:
-#   https://apps-fare.pages.dev/{audio-fare,audio-fare-beta,armario-fare,armario-fare-beta}/
-# Todo en el mismo sitio para que oficial y Beta compartan datos (como antes en GitHub Pages).
-# Secretos: CF_TOKEN (Cloudflare Pages: Edit) y CF_CUENTA (Account ID).
+# Apps Fare en Cloudflare Pages (proyecto "apps-fare"):
+#   Seigh (antes Audio Fare) y su Beta:  https://apps-fare.pages.dev/seigh/  y  /seigh-beta/
+#     (mismo sitio para que oficial y Beta compartan la música)
+#   Launcher Fare (APK Android):         https://apps-fare.pages.dev/launcher/launcher-fare.apk
+# Rama main -> sitio oficial (Launcher Fare). Rama de trabajo -> https://beta.apps-fare.pages.dev (Launcher Fare Beta).
+# El launcher busca versiones nuevas en launcher/version.json de su sitio (el repo es privado: ya no usa GitHub Releases).
+# Secretos: CF_TOKEN (Cloudflare Pages: Edit), CF_CUENTA (Account ID) y, recomendado, LAUNCHER_KEYSTORE_B64 + LAUNCHER_KEY_PASS
+# (llave de firma fija; sin ella se usa una guardada en la caché de Actions, que GitHub borra tras 7 días sin uso).
 name: Apps Fare en Cloudflare
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-e5ut0y]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency: apps-fare
+concurrency:
+  group: apps-fare-${{ github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  FARE_BETA: ${{ github.ref_name == 'main' && '0' || '1' }}
 
 jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: launcher-fare
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/fare-keys
+          key: launcher-fare-signing-v2${{ github.ref_name == 'main' && '' || '-beta' }}
+      - name: Llave de firma
+        env:
+          KS_B64: ${{ secrets.LAUNCHER_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.LAUNCHER_KEY_PASS }}
+        run: |
+          mkdir -p ~/fare-keys
+          PASS="${KS_PASS:-faresite-launcher}"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > ~/fare-keys/fare.keystore
+          elif [ ! -f ~/fare-keys/fare.keystore ]; then
+            echo "::warning::Llave del launcher nueva (sin secreto LAUNCHER_KEYSTORE_B64): hay que desinstalar e instalar el APK una vez."
+            keytool -genkeypair -keystore ~/fare-keys/fare.keystore -storepass "$PASS" -keypass "$PASS" \
+              -alias fare -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Faresite, O=Faresite, C=CO"
+          fi
+          echo "FARE_KEYSTORE=$HOME/fare-keys/fare.keystore" >> "$GITHUB_ENV"
+          echo "FARE_KEY_PASS=$PASS" >> "$GITHUB_ENV"
+          echo "FARE_VERSION=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - name: Compilar APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk launcher-fare.apk
+          echo "$FARE_VERSION" > version.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-fare
+          path: |
+            launcher-fare/launcher-fare.apk
+            launcher-fare/version.txt
+
   publicar:
+    needs: apk
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN }}
@@ -25,8 +81,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: launcher-fare
+          path: _apk
       - name: Publicar
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning::Faltan CF_TOKEN/CF_CUENTA"; exit 0; fi
-          mkdir -p _sitio && cp -r audio-fare audio-fare-beta armario-fare armario-fare-beta index.html _sitio/
-          npx --yes wrangler@4 pages deploy _sitio --project-name apps-fare --branch main --commit-dirty=true
+          if [ "$FARE_BETA" = "1" ]; then RAMA=beta; BASE=https://beta.apps-fare.pages.dev; else RAMA=main; BASE=https://apps-fare.pages.dev; fi
+          mkdir -p _sitio/launcher
+          cp -r seigh seigh-beta index.html _sitio/
+          cp _apk/launcher-fare.apk _sitio/launcher/
+          printf '{"version":%s,"url":"%s/launcher/launcher-fare.apk"}\n' "$(cat _apk/version.txt)" "$BASE" > _sitio/launcher/version.json
+          printf '/launcher/*\n  Cache-Control: no-cache\n' > _sitio/_headers
+          npx --yes wrangler@4 pages deploy _sitio --project-name apps-fare --branch "$RAMA" --commit-dirty=true
+          echo "Publicado en $BASE (launcher versión $(cat _apk/version.txt))" >> "$GITHUB_STEP_SUMMARY"
