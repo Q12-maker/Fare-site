@@ -1,4 +1,4 @@
-const C='audio-fare-beta-v54',F=['./','index.html','manifest.webmanifest','icon-rombos-192.png','icon-rombos-512.png','fonts/fonts.css','fonts/bricolage-grotesque-0.woff2','fonts/jetbrains-mono-1.woff2','fonts/manrope-2.woff2'];
+const C='audio-fare-beta-v55',F=['./','index.html','manifest.webmanifest','icon-rombos-192.png','icon-rombos-512.png','fonts/fonts.css','fonts/bricolage-grotesque-0.woff2','fonts/jetbrains-mono-1.woff2','fonts/manrope-2.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&/^audio-fare-beta-/.test(x)).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{
