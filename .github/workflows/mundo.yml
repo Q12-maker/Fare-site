@@ -1,0 +1,34 @@
+# Mundo (juego de geografía sin internet) en su PROPIO proyecto de Cloudflare Pages, aparte de apps-fare:
+# así su caché sin internet no se mezcla con la de Ars (el service worker de Ars borra las cachés ajenas).
+#   Beta:    https://beta.fare-mundo.pages.dev  (cualquier rama claude/**)
+#   Oficial: https://fare-mundo.pages.dev       (main)
+name: Mundo en Cloudflare
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['mundo/**', '.github/workflows/mundo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: mundo-${{ github.ref }}
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_CUENTA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Publicar
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning::Faltan CF_TOKEN/CF_CUENTA"; exit 0; fi
+          npx --yes wrangler@4 pages project create fare-mundo --production-branch main 2>&1 | tail -3 || true
+          RAMA=$([ "$GITHUB_REF_NAME" = "main" ] && echo main || echo beta)
+          npx --yes wrangler@4 pages deploy mundo --project-name fare-mundo --branch "$RAMA" --commit-dirty=true
